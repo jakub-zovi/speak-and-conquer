@@ -127,7 +127,7 @@
     padding: 2px 4px 10px;
   }
   .screen .bar .rec::before { content: "● "; color: #ff4d4d; }
-  .screen .frame { position: relative; background: #000; aspect-ratio: 2576 / 1629; overflow: hidden; }
+  .screen .frame { position: relative; background: #000; aspect-ratio: 1920 / 1204; overflow: hidden; }
   .screen video { width: 100%; height: 100%; object-fit: cover; }
   .screen .frame::after {
     content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -216,9 +216,8 @@
     </div>
 
     <div class="screen panel">
-      <div class="bar"><span class="rec">LIVE FEED · ALLIED HQ</span><span>SECTOR: FROZEN RIVER</span></div>
       <div class="frame">
-        <video autoplay muted loop playsinline poster="assets/screenshot-base.png" aria-label="Gameplay: the player orders an army by voice">
+        <video autoplay muted loop playsinline poster="assets/demo-poster.jpg" aria-label="Gameplay: the player orders an army by voice">
           <source src="assets/demo.mp4" type="video/mp4">
         </video>
       </div>
@@ -231,7 +230,7 @@
     <div class="wrap">
       <div class="label">Radio log</div>
       <h2>You talk. HQ executes.</h2>
-      <p class="lead">Every order is spoken. The commander turns plain language into the same orders you'd give with a mouse, and reports back on the in-game radio panel.</p>
+      <p class="lead">These are real replies from the demo above. The commander turns plain language into the same orders you'd give with a mouse, and reports back on the in-game radio panel.</p>
       <div class="orders">
         <div class="order">
           <p class="you"><b>YOU:</b>Let's build five infantry units and three light tanks.</p>
@@ -241,20 +240,20 @@
         </div>
         <div class="order">
           <p class="you"><b>YOU:</b>Set the rally point in front of the war factory.</p>
-          <p class="hq"><b>HQ:</b>Rally point set. New units will gather there.</p>
-          <p class="cmd">rally weap → front</p>
+          <p class="hq"><b>HQ:</b>Rally point for the war factory set just south of it.</p>
+          <p class="cmd">rally point x1</p>
           <div class="hint">Base management</div>
         </div>
         <div class="order">
           <p class="you"><b>YOU:</b>Send all tanks to attack the enemy ore refinery.</p>
-          <p class="hq"><b>HQ:</b>Tanks moving out. Engaging anything on the way.</p>
-          <p class="cmd">attack_move 3x 1tnk → enemy proc</p>
-          <div class="hint">Combat · attack-move</div>
+          <p class="hq"><b>HQ:</b>All five tanks moving out to strike the enemy ore refinery.</p>
+          <p class="cmd">attack x5</p>
+          <div class="hint">Combat · target picked from the map</div>
         </div>
         <div class="order">
-          <p class="you"><b>YOU:</b>Infantry, flank right and follow the tanks.</p>
-          <p class="hq"><b>HQ:</b>Riflemen swinging around the east side.</p>
-          <p class="cmd">move 5x e1 → east flank | attack_move → enemy proc</p>
+          <p class="you"><b>YOU:</b>Infantry, flank to the right and follow the tanks.</p>
+          <p class="hq"><b>HQ:</b>Infantry swinging out along the southern side, then following the tanks in.</p>
+          <p class="cmd">attack-move x10 via 2 waypoints</p>
           <div class="hint">Tactics · multi-step orders</div>
         </div>
       </div>
@@ -286,18 +285,6 @@
     </div>
   </section>
 
-  <section>
-    <div class="wrap">
-      <div class="label">Field reports</div>
-      <h2>From the front</h2>
-      <div class="gallery">
-        <figure class="panel">
-          <img src="assets/screenshot-base.png" alt="Allied base on a snowy map with the voice panel showing a build order" loading="lazy">
-          <figcaption>"Build five infantry and three light tanks." Queued before you finish the sentence.</figcaption>
-        </figure>
-      </div>
-    </div>
-  </section>
 
   <section>
     <div class="wrap getit">
@@ -305,7 +292,7 @@
         <div class="label">Enlist</div>
         <h2>Get it running</h2>
         <p>macOS. You need the .NET 10 SDK and <code>uv</code>. On first launch, click <b>Quick Install</b> to download the game content.</p>
-        <a class="btn" href="https://github.com/jakub-zovi/speak-and-conquer">Download on GitHub</a>
+        <p>Full instructions are in the <a href="https://github.com/jakub-zovi/speak-and-conquer#setup-macos">README</a>.</p>
       </div>
       <pre><span class="c"># clone with the OpenRA fork</span>
 git clone --recurse-submodules \
