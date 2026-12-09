@@ -1,4 +1,4 @@
-# Speak & Conquer
+# Speak & Conquer: Blue Alert
 
 Voice control for real-time strategy games. Talk to your army in plain language — an LLM turns what you say into in-game orders for [OpenRA](https://github.com/OpenRA/OpenRA).
 
