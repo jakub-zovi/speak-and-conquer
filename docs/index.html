@@ -4,142 +4,332 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Speak &amp; Conquer: Blue Alert</title>
-<meta name="description" content="Voice control for real-time strategy games. Talk to your army; an LLM turns your words into OpenRA orders.">
+<meta name="description" content="Command your whole army with your voice. No mouse. No keyboard. A voice-controlled RTS built on OpenRA.">
+<meta property="og:title" content="Speak &amp; Conquer: Blue Alert">
+<meta property="og:description" content="Command your whole army with your voice. No mouse. No keyboard.">
+<meta property="og:image" content="https://jakub-zovi.github.io/speak-and-conquer/assets/screenshot-base.png">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://jakub-zovi.github.io/speak-and-conquer/assets/screenshot-base.png">
+<link rel="icon" href="assets/eagle.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0f1210;
-    --panel: #171c18;
-    --line: #2a332c;
-    --text: #e6ebe4;
-    --muted: #9aa69a;
-    --accent: #e0442b;
-    --signal: #7bd88f;
-    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --night: #070b14;
+    --bg: #0b1322;
+    --steel: #1a2436;
+    --steel-hi: #3a4a66;
+    --steel-lo: #05080f;
+    --line: #26344d;
+    --snow: #e9eef5;
+    --frost: #a9b8cf;
+    --blue: #2f6bff;
+    --blue-deep: #143a9c;
+    --gold: #d1b25a;
+    --hq: #7bd88f;
+    --display: "Oswald", "Arial Narrow", sans-serif;
     --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; }
+  html { scroll-behavior: smooth; }
   body {
     background: var(--bg);
-    color: var(--text);
+    color: var(--snow);
     font-family: var(--sans);
     line-height: 1.6;
+    overflow-x: hidden;
   }
-  .wrap { max-width: 860px; margin: 0 auto; padding: 0 16px; }
-  header { padding: 88px 0 56px; border-bottom: 1px solid var(--line); }
-  .tag {
-    font-family: var(--mono);
-    font-size: 13px;
-    color: var(--signal);
-    letter-spacing: .08em;
-    text-transform: uppercase;
+  img, video { max-width: 100%; display: block; }
+  a { color: var(--snow); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+
+  /* ---------- Hero ---------- */
+  .hero {
+    position: relative;
+    padding: 56px 0 72px;
+    background:
+      radial-gradient(1200px 500px at 50% -10%, rgba(47,107,255,.35), transparent 70%),
+      linear-gradient(180deg, var(--night), var(--bg));
+    border-bottom: 2px solid var(--blue-deep);
+    overflow: hidden;
+  }
+  .snow {
+    position: absolute; inset: 0; pointer-events: none; opacity: .5;
+    background-image:
+      radial-gradient(2px 2px at 20px 30px, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 120px 80px, #fff, transparent),
+      radial-gradient(1px 1px at 200px 150px, #fff, transparent),
+      radial-gradient(2px 2px at 300px 40px, #fff, transparent),
+      radial-gradient(1px 1px at 380px 200px, #fff, transparent);
+    background-size: 400px 260px;
+    animation: fall 18s linear infinite;
+  }
+  @keyframes fall { to { background-position: 60px 260px; } }
+  @media (prefers-reduced-motion: reduce) { .snow { animation: none; } }
+
+  .brand { display: flex; align-items: center; gap: 20px; position: relative; }
+  .brand img { width: clamp(84px, 14vw, 132px); filter: drop-shadow(0 6px 18px rgba(0,0,0,.6)); }
+  .brand .kicker {
+    font-family: var(--mono); font-size: 13px; letter-spacing: .14em;
+    color: var(--frost); text-transform: uppercase;
   }
   h1 {
-    font-size: clamp(44px, 9vw, 84px);
-    line-height: 1;
-    margin: 16px 0 20px;
-    letter-spacing: -.02em;
+    font-family: var(--display); font-weight: 700; text-transform: uppercase;
+    font-size: clamp(42px, 8.5vw, 96px); line-height: .95; margin: 6px 0 0;
+    letter-spacing: .01em;
+    text-shadow: 0 3px 0 var(--steel-lo);
   }
-  h1 span { color: var(--accent); }
-  .sub { font-family: var(--mono); font-size: clamp(18px, 3vw, 24px); color: #5b9bff; letter-spacing: .12em; text-transform: uppercase; margin: -8px 0 20px; }
-  .lede { font-size: clamp(18px, 2.6vw, 22px); color: var(--muted); max-width: 40ch; margin: 0; }
-  .radio {
-    margin-top: 40px;
-    background: var(--panel);
-    border: 1px solid var(--line);
-    padding: 20px 22px;
-    font-family: var(--mono);
-    font-size: 15px;
+  h1 .amp { color: var(--gold); }
+  .alert {
+    display: inline-block; margin-top: 10px;
+    font-family: var(--display); font-weight: 700; text-transform: uppercase;
+    font-size: clamp(22px, 4vw, 40px); letter-spacing: .3em;
+    color: #fff; background: #1f4fd0;
+    padding: 2px 14px 2px 18px;
+    box-shadow: 0 4px 0 var(--steel-lo);
   }
-  .radio .ch {
-    font-size: 12px;
-    color: var(--muted);
-    letter-spacing: .08em;
-    margin-bottom: 14px;
-    padding-bottom: 10px;
-    border-bottom: 1px dashed var(--line);
+  .claim {
+    position: relative; margin: 36px 0 0; max-width: 24ch;
+    font-family: var(--display); font-weight: 500; text-transform: uppercase;
+    font-size: clamp(26px, 4.2vw, 44px); line-height: 1.1;
   }
-  .radio .ch::before { content: "● "; color: var(--accent); }
-  .radio p { margin: 0; }
-  .radio p + p { margin-top: 10px; }
-  .you { color: var(--text); }
-  .you::before { content: "YOU › "; color: var(--accent); }
-  .ack { color: var(--signal); }
-  .ack::before { content: "UNIT › "; color: var(--muted); }
-  section { padding: 56px 0; border-bottom: 1px solid var(--line); }
-  h2 { font-size: 26px; margin: 0 0 24px; }
-  ol.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: s; }
-  ol.steps li {
-    counter-increment: s;
-    display: grid;
-    grid-template-columns: 44px 1fr;
-    gap: 14px;
-    align-items: start;
-  }
-  ol.steps li::before {
-    content: counter(s, decimal-leading-zero);
-    font-family: var(--mono);
-    color: var(--accent);
-    font-weight: 600;
-    padding-top: 2px;
-  }
-  ol.steps strong { display: block; }
-  ol.steps span { color: var(--muted); }
-  .note { color: var(--muted); margin: 24px 0 0; }
-  footer { padding: 40px 0 64px; color: var(--muted); font-size: 15px; }
-  a { color: var(--signal); }
-  a:hover { color: var(--text); }
+  .claim em { font-style: normal; color: #7ea3ff; }
+  .sub { position: relative; color: var(--frost); font-size: clamp(16px, 2vw, 19px); max-width: 56ch; margin: 14px 0 0; }
+
+  .ctas { position: relative; display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
   .btn {
-    display: inline-block;
-    margin-top: 32px;
-    padding: 12px 20px;
-    border: 1px solid var(--signal);
-    color: var(--signal);
-    text-decoration: none;
-    font-family: var(--mono);
-    font-size: 14px;
+    display: inline-block; text-decoration: none; text-transform: uppercase;
+    font-family: var(--display); font-weight: 700; letter-spacing: .1em; font-size: 17px;
+    padding: 12px 24px; color: #fff;
+    background: linear-gradient(180deg, #2a5fe0, #1f4fd0 50%, var(--blue-deep));
+    border: 2px solid; border-color: #8fb0ff var(--steel-lo) var(--steel-lo) #8fb0ff;
   }
-  .btn:hover { background: var(--signal); color: var(--bg); }
+  .btn:hover { filter: brightness(1.15); }
+  .btn.ghost {
+    background: linear-gradient(180deg, var(--steel-hi), var(--steel));
+    border-color: #5c6f92 var(--steel-lo) var(--steel-lo) #5c6f92;
+  }
+
+  /* Steel bevel panel, like the in-game sidebar */
+  .panel {
+    background: linear-gradient(180deg, #212d44, var(--steel));
+    border: 3px solid; border-color: var(--steel-hi) var(--steel-lo) var(--steel-lo) var(--steel-hi);
+    box-shadow: 0 20px 60px rgba(0,0,0,.55);
+  }
+  .screen { position: relative; margin-top: 44px; padding: 10px; }
+  .screen .bar {
+    display: flex; justify-content: space-between; gap: 12px;
+    font-family: var(--mono); font-size: 12px; letter-spacing: .12em; color: var(--frost);
+    padding: 2px 4px 10px;
+  }
+  .screen .bar .rec::before { content: "● "; color: #ff4d4d; }
+  .screen .frame { position: relative; background: #000; aspect-ratio: 2576 / 1629; overflow: hidden; }
+  .screen video { width: 100%; height: 100%; object-fit: cover; }
+  .screen .frame::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(0,0,0,.12) 0 1px, transparent 1px 3px);
+  }
+
+  /* ---------- Sections ---------- */
+  section { padding: 72px 0; border-bottom: 1px solid var(--line); }
+  .label {
+    font-family: var(--mono); font-size: 13px; letter-spacing: .14em; text-transform: uppercase;
+    color: #7ea3ff;
+  }
+  h2 {
+    font-family: var(--display); font-weight: 700; text-transform: uppercase;
+    font-size: clamp(30px, 5vw, 48px); line-height: 1.05; margin: 8px 0 28px;
+  }
+  .lead { color: var(--frost); max-width: 60ch; margin: -12px 0 32px; font-size: 18px; }
+
+  /* Orders log in the HUD style */
+  .orders { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 480px), 1fr)); }
+  .order { padding: 18px 20px; background: rgba(40,46,60,.85); border: 1px solid #4a5568; }
+  .order .you, .order .hq, .order .cmd { margin: 0; }
+  .order .you { font-weight: 600; font-size: 18px; }
+  .order .you b, .order .hq b { font-weight: 600; margin-right: 6px; }
+  .order .hq { color: var(--hq); margin-top: 4px; }
+  .order .cmd { font-family: var(--mono); font-size: 14px; color: var(--frost); margin-top: 6px; overflow-wrap: anywhere; }
+  .order .cmd::before { content: "> "; }
+  .order .hint { margin-top: 12px; padding-top: 10px; border-top: 1px dashed #4a5568; font-family: var(--mono); font-size: 12px; letter-spacing: .1em; color: #a3b0c4; text-transform: uppercase; }
+
+  /* No mouse / no keyboard strip */
+  .nohands { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+  .nohands .panel { padding: 22px; box-shadow: none; }
+  .nohands h3 { font-family: var(--display); text-transform: uppercase; font-size: 22px; margin: 0 0 6px; }
+  .nohands p { margin: 0; color: var(--frost); }
+  .nohands .x { color: var(--gold); font-family: var(--mono); font-size: 13px; letter-spacing: .1em; }
+
+  /* How it works */
+  ol.steps { list-style: none; padding: 0; margin: 0; display: grid; gap: 14px; counter-reset: s;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); }
+  ol.steps li { counter-increment: s; padding: 22px; background: var(--steel); border-top: 3px solid var(--blue); }
+  ol.steps li::before { content: counter(s, decimal-leading-zero); display: block; font-family: var(--display); font-size: 40px; font-weight: 700; color: #7ea3ff; line-height: 1; margin-bottom: 10px; }
+  ol.steps strong { display: block; font-family: var(--display); text-transform: uppercase; font-size: 20px; letter-spacing: .03em; }
+  ol.steps span { color: var(--frost); }
+
+  /* Gallery */
+  .gallery { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  .gallery figure { margin: 0; padding: 8px; }
+  .gallery img { width: 100%; height: auto; }
+  .gallery figcaption { font-family: var(--mono); font-size: 13px; color: var(--frost); padding: 8px 4px 2px; }
+
+  /* Get it */
+  .getit { display: grid; gap: 28px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); align-items: start; }
+  pre {
+    margin: 0; padding: 18px 20px; overflow-x: auto;
+    background: var(--night); border: 1px solid var(--line);
+    font-family: var(--mono); font-size: 14px; line-height: 1.7; color: var(--snow);
+  }
+  pre .c { color: #94a3bb; }
+  .getit p { color: var(--frost); margin: 0 0 16px; }
+
+  footer { padding: 40px 0 64px; color: #a3b0c4; font-size: 14px; }
+  footer .row { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; }
+  footer img { width: 36px; }
+  footer a { color: var(--frost); }
 </style>
 </head>
 <body>
-  <header>
-    <div class="wrap">
-      <div class="tag">Voice-controlled RTS · OpenRA</div>
-      <h1>Speak <span>&amp;</span> Conquer</h1>
-      <div class="sub">Blue Alert</div>
-      <p class="lede">Talk to your army in plain language. An LLM turns your words into real in-game orders.</p>
-      <div class="radio" aria-label="Example voice commands">
-        <div class="ch">CH 1 · COMMAND NET · LIVE</div>
-        <p class="you">Send those three tanks to flank their refinery.</p>
-        <p class="ack">Moving out.</p>
-        <p class="you">Build two more harvesters and set the rally point here.</p>
-        <p class="ack">Acknowledged.</p>
-      </div>
-      <a class="btn" href="https://github.com/jakub-zovi/speak-and-conquer">View on GitHub</a>
-    </div>
-  </header>
 
+<header class="hero">
+  <div class="snow" aria-hidden="true"></div>
+  <div class="wrap">
+    <div class="brand">
+      <img src="assets/eagle.png" alt="Allied eagle emblem">
+      <div>
+        <h1>Speak <span class="amp">&amp;</span> Conquer</h1>
+        <div class="alert">Blue Alert</div>
+      </div>
+    </div>
+
+    <p class="claim">Command your whole army <em>with your voice.</em> No mouse. No keyboard.</p>
+    <p class="sub">Hold space and talk. An AI commander hears your orders, reads the battlefield and gives the real in-game commands: build, rally, flank, attack.</p>
+
+    <div class="ctas">
+      <a class="btn" href="https://github.com/jakub-zovi/speak-and-conquer">Download on GitHub</a>
+      <a class="btn ghost" href="#how">How it works</a>
+    </div>
+
+    <div class="screen panel">
+      <div class="bar"><span class="rec">LIVE FEED · ALLIED HQ</span><span>SECTOR: FROZEN RIVER</span></div>
+      <div class="frame">
+        <video autoplay muted loop playsinline poster="assets/screenshot-base.png" aria-label="Gameplay: the player orders an army by voice">
+          <source src="assets/demo.mp4" type="video/mp4">
+        </video>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
   <section>
     <div class="wrap">
-      <h2>How it works</h2>
-      <ol class="steps">
-        <li><div><strong>Push to talk</strong><span>Hold a key and give your order out loud.</span></div></li>
-        <li><div><strong>Speech to text</strong><span>Your voice is transcribed in real time.</span></div></li>
-        <li><div><strong>LLM with game tools</strong><span>The transcript and a summary of the battlefield (your units, selection, cursor, visible enemies) go to an LLM that picks the right actions.</span></div></li>
-        <li><div><strong>Orders in OpenRA</strong><span>Actions become normal OpenRA orders, so the game treats them like mouse and keyboard input.</span></div></li>
-      </ol>
-      <p class="note">Simple commands like "select all tanks" take a fast path. Complex ones go to the LLM.</p>
+      <div class="label">Radio log</div>
+      <h2>You talk. HQ executes.</h2>
+      <p class="lead">Every order is spoken. The commander turns plain language into the same orders you'd give with a mouse, and reports back on the in-game radio panel.</p>
+      <div class="orders">
+        <div class="order">
+          <p class="you"><b>YOU:</b>Let's build five infantry units and three light tanks.</p>
+          <p class="hq"><b>HQ:</b>Queuing five riflemen and three light tanks now.</p>
+          <p class="cmd">build 5x e1 | build 3x 1tnk</p>
+          <div class="hint">Production · two factories at once</div>
+        </div>
+        <div class="order">
+          <p class="you"><b>YOU:</b>Set the rally point in front of the war factory.</p>
+          <p class="hq"><b>HQ:</b>Rally point set. New units will gather there.</p>
+          <p class="cmd">rally weap → front</p>
+          <div class="hint">Base management</div>
+        </div>
+        <div class="order">
+          <p class="you"><b>YOU:</b>Send all tanks to attack the enemy ore refinery.</p>
+          <p class="hq"><b>HQ:</b>Tanks moving out. Engaging anything on the way.</p>
+          <p class="cmd">attack_move 3x 1tnk → enemy proc</p>
+          <div class="hint">Combat · attack-move</div>
+        </div>
+        <div class="order">
+          <p class="you"><b>YOU:</b>Infantry, flank right and follow the tanks.</p>
+          <p class="hq"><b>HQ:</b>Riflemen swinging around the east side.</p>
+          <p class="cmd">move 5x e1 → east flank | attack_move → enemy proc</p>
+          <div class="hint">Tactics · multi-step orders</div>
+        </div>
+      </div>
     </div>
   </section>
 
-  <footer>
+  <section>
     <div class="wrap">
-      Built at the <a href="https://luma.com/spacexsi-il7n">Grok Build Prague Hackathon</a>, 9 December 2026. Work in progress.
+      <div class="label">Hands off</div>
+      <h2>Your voice is the controller.</h2>
+      <div class="nohands">
+        <div class="panel"><h3>✕ No mouse</h3><p>Say "those three tanks" or "the units near the bridge". The commander knows what's on screen.</p></div>
+        <div class="panel"><h3>✕ No keyboard</h3><p>No build menus or control groups to memorize. Say what you want built, and it's queued.</p></div>
+        <div class="panel"><h3>✓ Just your voice</h3><p>Talk the way a general talks: "flank their refinery", "pull back to base", "build more harvesters".</p></div>
+      </div>
     </div>
-  </footer>
+  </section>
+
+  <section id="how">
+    <div class="wrap">
+      <div class="label">Chain of command</div>
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><strong>Push to talk</strong><span>Hold space and give your order out loud.</span></li>
+        <li><strong>Speech to text</strong><span>Local Whisper turns your voice into text on your machine.</span></li>
+        <li><strong>AI commander</strong><span>Grok (or Claude) gets the order plus a summary of the battlefield and picks game actions with tool calls.</span></li>
+        <li><strong>Orders in OpenRA</strong><span>The actions become normal OpenRA orders, exactly like mouse and keyboard input.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap">
+      <div class="label">Field reports</div>
+      <h2>From the front</h2>
+      <div class="gallery">
+        <figure class="panel">
+          <img src="assets/screenshot-base.png" alt="Allied base on a snowy map with the voice panel showing a build order" loading="lazy">
+          <figcaption>"Build five infantry and three light tanks." Queued before you finish the sentence.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap getit">
+      <div>
+        <div class="label">Enlist</div>
+        <h2>Get it running</h2>
+        <p>macOS. You need the .NET 10 SDK and <code>uv</code>. On first launch, click <b>Quick Install</b> to download the game content.</p>
+        <a class="btn" href="https://github.com/jakub-zovi/speak-and-conquer">Download on GitHub</a>
+      </div>
+      <pre><span class="c"># clone with the OpenRA fork</span>
+git clone --recurse-submodules \
+  https://github.com/jakub-zovi/speak-and-conquer.git
+cd speak-and-conquer
+
+<span class="c"># .NET 10 into ~/.dotnet, no sudo</span>
+curl -sSL https://dot.net/v1/dotnet-install.sh \
+  | bash -s -- --channel 10.0
+(cd openra &amp;&amp; make)
+
+<span class="c"># play: game + voice commander</span>
+scripts/play.sh</pre>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap row">
+    <img src="assets/eagle.png" alt="">
+    <span>Built at the <a href="https://luma.com/spacexsi-il7n">Grok Build Prague Hackathon</a>, 9 December 2026.</span>
+    <span>Runs on <a href="https://www.openra.net">OpenRA</a>. Red Alert is a trademark of Electronic Arts. Fan project, not affiliated.</span>
+  </div>
+</footer>
+
 </body>
 </html>

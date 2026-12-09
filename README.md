@@ -48,6 +48,15 @@ The companion uses Claude through your Claude Code login by default (no API key)
 LLM_PROVIDER=grok XAI_API_KEY=... scripts/companion.sh
 ```
 
+## Record the demo
+
+```sh
+VOICE=0 scripts/play.sh   # game + companion, no mic
+scripts/demo.sh           # in another terminal, after starting a screen recording (Cmd-Shift-5)
+```
+
+`demo.sh` sends five scripted orders as text to the companion, so the LLM, the game orders and the voice panel all run for real.
+
 ## Pieces
 
 - `openra/OpenRA.Mods.Common/Traits/World/VoiceBridge.cs`: HTTP API inside the game on `localhost:8787` (`GET /state`, `POST /command`, `POST /overlay`).
