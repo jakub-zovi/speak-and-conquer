@@ -3,7 +3,6 @@
 #   MAP=speak-and-conquer-snow (default) | speak-and-conquer
 #   WAKE_WORD=commander        only act on sentences starting with "commander" (default: off)
 #   VOICE=0                    don't start the mic helper (type/curl orders instead)
-#   LLM_PROVIDER=grok          Grok via the Cursor CLI agent (~10s per order); default: claude (~3s)
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 LOGS="$ROOT/logs"; mkdir -p "$LOGS"
