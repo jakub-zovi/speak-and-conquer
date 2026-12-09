@@ -168,7 +168,45 @@ class GrokProvider:
         return parse_response(text)
 
 
+class CursorGrokProvider:
+    """Grok through the Cursor CLI agent (uses the Cursor login, no API key).
+    Each order runs `cursor-agent -p` in an empty folder in read-only ask mode."""
+
+    name = "grok"
+
+    def __init__(self) -> None:
+        import shutil
+        import tempfile
+
+        self.bin = shutil.which("cursor-agent") or os.path.expanduser("~/.local/bin/cursor-agent")
+        self.model = os.environ.get("CURSOR_MODEL", "cursor-grok-4.5-high-fast")
+        self.cwd = tempfile.mkdtemp(prefix="sac-grok-")  # empty: the agent has nothing to read or edit
+        self.history: list[str] = []
+
+    async def decide(self, command: str, state: dict) -> dict:
+        import asyncio
+
+        recent = "\n".join(self.history[-6:])
+        prompt = (f"{SYSTEM_PROMPT}\n\nRECENT ORDERS (oldest first):\n{recent or 'none'}\n\n"
+                  f"{user_message(command, state)}\n\nReply with the JSON object only.")
+        proc = await asyncio.create_subprocess_exec(
+            self.bin, "-p", prompt, "--model", self.model, "--output-format", "json",
+            "--mode", "ask", "--trust", cwd=self.cwd,
+            stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        out, err = await asyncio.wait_for(proc.communicate(), timeout=60)
+        try:
+            text = json.loads(out.decode())["result"]
+        except (json.JSONDecodeError, KeyError):
+            raise RuntimeError((err or out).decode()[-200:] or "cursor-agent failed")
+        decision = parse_response(text)
+        self.history.append(f"PLAYER: {command} -> HQ: {decision.get('reply', '')} "
+                            f"(units used: {sorted({i for a in decision.get('actions', []) for i in a.get('units', [])})})")
+        return decision
+
+
 def make_provider(name: str):
     if name == "grok":
+        return CursorGrokProvider()
+    if name == "grok-api":
         return GrokProvider()
     return ClaudeProvider()
