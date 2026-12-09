@@ -21,13 +21,30 @@ from pydantic import BaseModel
 
 from llm import make_provider
 
+def load_env_file(path: Path) -> None:
+    """Loads KEY=value lines from companion/.env (git-ignored) without overriding real env vars."""
+    if not path.exists():
+        return
+    for line in path.read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        value = value.strip().strip('"').strip("'")
+        if value:
+            os.environ.setdefault(key.strip(), value)
+
+
+load_env_file(Path(__file__).parent / ".env")
+
 BRIDGE = os.environ.get("BRIDGE_URL", "http://localhost:8787")
 log = logging.getLogger("companion")
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
 
 app = FastAPI()
 http = httpx.AsyncClient(timeout=10)
-provider_name = os.environ.get("LLM_PROVIDER", "claude")
+# Grok is the commander when an xAI key is configured, Claude otherwise.
+provider_name = os.environ.get("LLM_PROVIDER") or ("grok" if os.environ.get("XAI_API_KEY") else "claude")
 provider = make_provider(provider_name)
 lock = asyncio.Lock()
 

@@ -48,10 +48,14 @@ The first `scripts/play.sh` downloads the Whisper model (`mlx-community/whisper-
 
 Open http://localhost:8000 in Chrome, click **Start listening**, and talk.
 
-The companion uses Claude through your Claude Code login by default (no API key). To use Grok instead:
+The commander is Claude through your Claude Code login by default (no API key).
+
+To use Grok, create an API key at https://console.x.ai (API Keys), then:
 
 ```sh
-LLM_PROVIDER=grok XAI_API_KEY=... scripts/companion.sh
+cp companion/.env.example companion/.env   # git-ignored
+# edit companion/.env and set XAI_API_KEY=xai-...
+scripts/play.sh                            # Grok is used automatically when the key is set
 ```
 
 ## Record the demo
