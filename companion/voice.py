@@ -67,10 +67,14 @@ def overlay(**fields):
         pass
 
 
+WHISPER_LOCK = threading.Lock()  # live previews and the final pass share one model
+
+
 def transcribe(audio: np.ndarray) -> str:
-    result = mlx_whisper.transcribe(audio, path_or_hf_repo=MODEL, language="en",
-                                    initial_prompt=VOCAB, condition_on_previous_text=False,
-                                    no_speech_threshold=0.6)
+    with WHISPER_LOCK:
+        result = mlx_whisper.transcribe(audio, path_or_hf_repo=MODEL, language="en",
+                                        initial_prompt=VOCAB, condition_on_previous_text=False,
+                                        no_speech_threshold=0.6)
     return (result.get("text") or "").strip()
 
 
@@ -80,6 +84,44 @@ def strip_wake_word(text: str) -> str | None:
         return text
     m = re.match(rf"^\W*(hey\W+)?{re.escape(WAKE_WORD)}\b[\W]*(.*)$", text, re.IGNORECASE)
     return m.group(2).strip() if m and m.group(2).strip() else None
+
+
+class LivePreview:
+    """While SPACE is held, re-transcribes the audio so far about twice a second
+    and shows it in the overlay, so the player sees words appear as they speak."""
+
+    INTERVAL = 0.45   # seconds between previews
+    MIN_AUDIO = 0.5   # don't bother before half a second of speech
+
+    def __init__(self):
+        self.generation = 0
+        self.busy = False
+        self.last = 0.0
+
+    def begin(self):
+        self.generation += 1
+        self.last = time.monotonic()
+        overlay(live="...")
+
+    def end(self):
+        self.generation += 1  # any preview still running is now stale and won't be shown
+
+    def maybe_update(self, voiced: list[bytes]):
+        now = time.monotonic()
+        if self.busy or now - self.last < self.INTERVAL or len(voiced) * FRAME_MS / 1000 < self.MIN_AUDIO:
+            return
+        self.busy, self.last = True, now
+        gen, chunk = self.generation, b"".join(voiced)
+
+        def run():
+            try:
+                text = transcribe(np.frombuffer(chunk, dtype=np.int16).astype(np.float32) / 32768.0)
+                if gen == self.generation and text:
+                    overlay(live=text)
+            finally:
+                self.busy = False
+
+        threading.Thread(target=run, daemon=True).start()
 
 
 def ptt_poller(state: dict):
@@ -108,7 +150,7 @@ def order_worker(orders: queue.Queue):
 
 def handle_utterance(voiced: list[bytes], orders: queue.Queue):
     if len(voiced) * FRAME_MS < 300:  # a tap, not an order
-        overlay(status="LISTENING")
+        overlay(status="LISTENING", live="")
         return
     audio = np.frombuffer(b"".join(voiced), dtype=np.int16).astype(np.float32) / 32768.0
     t0 = time.monotonic()
@@ -116,16 +158,16 @@ def handle_utterance(voiced: list[bytes], orders: queue.Queue):
     log(f"heard ({time.monotonic() - t0:.1f}s): {text!r}")
 
     if text.lower().strip(" .!?,") in JUNK:
-        overlay(status="LISTENING")
+        overlay(status="LISTENING", live="")
         return
 
     order = strip_wake_word(text)
     if order is None:
         log("ignored (no wake word)")
-        overlay(status="LISTENING")
+        overlay(status="LISTENING", live="")
         return
 
-    overlay(status="THINKING", order=order)
+    overlay(status="THINKING", order=order, live="")
     orders.put(order)
 
 
@@ -134,6 +176,7 @@ def main():
     frames: queue.Queue[bytes] = queue.Queue()
     orders: queue.Queue[str] = queue.Queue()
     ptt = {"held": False}
+    live = LivePreview()
 
     def callback(indata, n, t, status):
         frames.put(bytes(indata))
@@ -166,17 +209,21 @@ def main():
                 if held and not speaking:
                     speaking, voiced = True, list(preroll)
                     overlay(status="HEARING")
+                    live.begin()
                 elif held:
                     voiced.append(frame)
+                    live.maybe_update(voiced)
                 elif speaking:
                     speaking = False
                     voiced.append(frame)
+                    live.end()
                     handle_utterance(voiced, orders)
                     preroll.clear()
                 else:
                     preroll.append(frame)
                 if speaking and len(voiced) * FRAME_MS / 1000 > MAX_SECONDS * 2:
                     speaking = False
+                    live.end()
                     handle_utterance(voiced, orders)
                 continue
 

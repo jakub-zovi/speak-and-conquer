@@ -43,6 +43,7 @@ class Overlay(BaseModel):
     hq: str | None = None
     done: str | None = None
     clear: bool | None = None
+    live: str | None = None
 
 
 async def overlay(**fields):
@@ -103,7 +104,7 @@ async def info():
 
 @app.post("/api/overlay")
 async def set_overlay(o: Overlay):
-    await overlay(status=o.status, order=o.order, hq=o.hq, done=o.done, clear=o.clear)
+    await overlay(status=o.status, order=o.order, hq=o.hq, done=o.done, clear=o.clear, live=o.live)
     return {"ok": True}
 
 
