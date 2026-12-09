@@ -26,7 +26,7 @@ Available actions (JSON objects):
 - {"type":"attack_move","units":[ids],"x":X,"y":Y}  move and fight anything on the way (prefer this for "attack"/"go to")
 - {"type":"attack","units":[ids],"target":ID}       attack one specific enemy unit or building
   move, attack_move and attack accept optional "via":[[x,y],[x,y]] waypoints the units drive through
-  first (without stopping to fight), e.g. to flank or to go around defenses.
+  first (without stopping to fight). Only when the player asks for a route (see Routing).
 - {"type":"stop","units":[ids]}
 - {"type":"deploy","units":[ids]}                   deploy an MCV into a construction yard
 - {"type":"rally","units":[building ids],"x":X,"y":Y}  set rally point of a production building
@@ -39,15 +39,15 @@ Rules:
 - "those"/"them"/"they" refer to the units used in the previous command.
 - Spread units a little when moving many to one place (vary x,y by 1-2 cells).
 - When the player says "attack the enemy base" use attack_move toward the enemy buildings.
-- Enemy lines marked "DEFENSE" are armed buildings (Tesla coil "tsla", flame tower "ftur", pillbox "pbox", turret "gun"...).
-  Their range is about 6-8 cells. If the player asks to flank or to avoid defenses, or the direct path to the
-  target clearly runs past them, route around with "via" waypoints that stay at least 8 cells away.
-  Otherwise take the direct route. Follow any direction the player gives (north/south/east/west).
+- Enemy lines marked "DEFENSE" are armed buildings (Tesla coil, flame tower, pillbox, turret...), range 6-8 cells.
+- Routing: ALWAYS take the direct route to the target. Only use "via" waypoints when the player explicitly
+  asks for it in THIS order (flank, go around, avoid X, sneak, attack from a named direction).
+  Never add a detour on your own, even if defenses are near the path.
 - Directions: north = smaller y, south = larger y, west = smaller x, east = larger x.
-  "Attack from the north" means: waypoint(s) north of the target (y well above it), then the final order.
+  "From the <direction>" means waypoint(s) on that side of the target, then the final order.
   Keep waypoints inside the map bounds.
-- Describe what you did in your own words, specific to this order (units, target, route if relevant).
-  Vary your wording; never reuse a previous reply.
+- Describe what you did in your own words, specific to this order (units, target).
+  Mention the route or defenses only if the player asked about them. Never reuse a previous reply.
 - When the player asks to look somewhere or a battle starts, add a camera action.
 - If the command is unclear or impossible, return no actions and say why in the reply.
 
