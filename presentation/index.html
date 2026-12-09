@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ho Ho Commander</title>
+<link rel="icon" href="/shared/eagle.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=IBM+Plex+Sans:wght@400;600&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --night: #070b14;
+    --bg: #0b1322;
+    --steel: #1a2436;
+    --steel-hi: #3a4a66;
+    --line: #26344d;
+    --snow: #e9eef5;
+    --frost: #a9b8cf;
+    --blue: #2f6bff;
+    --blue-hi: #7ea3ff;
+    --blue-deep: #143a9c;
+    --gold: #d1b25a;
+    --display: "Oswald", "Arial Narrow", sans-serif;
+    --sans: "IBM Plex Sans", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, monospace;
+    --ease: cubic-bezier(.16, 1, .3, 1);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body {
+    background:
+      radial-gradient(1400px 700px at 50% -15%, rgba(47,107,255,.32), transparent 70%),
+      linear-gradient(180deg, var(--night), var(--bg));
+    color: var(--snow); font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Snow over the whole viewport, hidden on the demo slide */
+  #snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; transition: opacity .8s ease-out; }
+  body.no-snow #snow { opacity: 0; }
+
+  /* Fixed 1920×1080 stage, scaled to fit any screen */
+  .deck { position: fixed; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; z-index: 2; }
+  .slide {
+    position: absolute; inset: 0; padding: 110px 140px;
+    opacity: 0; visibility: hidden; transform: translateY(24px);
+    transition: opacity .6s ease-out, transform .8s var(--ease), visibility 0s linear .6s;
+  }
+  .slide.active { opacity: 1; visibility: visible; transform: none; transition: opacity .6s ease-out, transform .8s var(--ease); }
+  .slide.before { transform: translateY(-24px); }
+
+  .eyebrow { font-family: var(--mono); font-size: 22px; letter-spacing: .18em; text-transform: uppercase; color: var(--gold); margin: 0 0 18px; }
+  h1, h2 { font-family: var(--display); font-weight: 700; text-transform: uppercase; letter-spacing: .01em; line-height: .95; margin: 0; }
+  h2 { font-size: 96px; }
+  h2 .hi { color: var(--blue-hi); }
+
+  /* Staggered reveal for anything marked .rv on the active slide */
+  .rv { opacity: 0; transform: translateY(18px); transition: opacity .5s ease-out, transform .7s var(--ease); }
+  .slide.active .rv { opacity: 1; transform: none; transition-delay: calc(.25s + var(--d, 0) * .18s); }
+
+  .bullets { list-style: none; padding: 0; margin: 0; display: grid; gap: 34px; }
+  .bullets li { position: relative; padding-left: 52px; font-size: 40px; line-height: 1.25; color: var(--snow); }
+  .bullets li::before { content: ""; position: absolute; left: 0; top: .48em; width: 22px; height: 22px; background: var(--blue); box-shadow: 0 0 18px rgba(47,107,255,.8); transform: rotate(45deg); }
+  .bullets li b { color: var(--blue-hi); font-weight: 600; }
+  .bullets li.muted { color: var(--frost); }
+
+  .frame { position: relative; border: 2px solid var(--steel-hi); background: var(--night); box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 0 10px rgba(26,36,54,.6); }
+  .frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .frame .tag { position: absolute; left: 0; bottom: -46px; font-family: var(--mono); font-size: 18px; color: var(--frost); letter-spacing: .06em; }
+
+  /* 1 — Title */
+  .s-title { display: grid; grid-template-columns: 1fr 780px; align-items: center; gap: 40px; padding-right: 60px; }
+  .s-title h1 { font-size: 172px; line-height: .88; }
+  .s-title h1 span { display: block; }
+  .s-title h1 .c { color: var(--blue-hi); text-shadow: 0 0 60px rgba(47,107,255,.55); }
+  .s-title .name { font-family: var(--display); font-weight: 500; font-size: 54px; letter-spacing: .04em; margin: 56px 0 0; }
+  .s-title .tagline { font-family: var(--mono); font-size: 28px; color: var(--frost); margin: 18px 0 0; letter-spacing: .04em; }
+  .s-title .tagline::before { content: "> "; color: var(--gold); }
+  .scene { width: 780px; height: 690px; }
+  .blink { animation: blink 1.6s steps(1) infinite; }
+  .blink.b2 { animation-delay: -.4s; } .blink.b3 { animation-delay: -.8s; } .blink.b4 { animation-delay: -1.2s; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .drift { animation: drift 7s ease-in-out infinite alternate; }
+  .drift.d2 { animation-duration: 9s; animation-delay: -3s; }
+  @keyframes drift { to { transform: translate(28px, -14px); } }
+  .glow { animation: glow 3s ease-in-out infinite alternate; }
+  @keyframes glow { to { opacity: .65; } }
+
+  /* 2 & 3 — media + bullets */
+  .s-media { display: grid; grid-template-rows: auto 1fr; gap: 70px; }
+  .s-media .body { display: grid; grid-template-columns: 900px 1fr; gap: 100px; align-items: center; }
+  .s-media .frame { height: 600px; }
+
+  /* 4 — The game */
+  .s-game { display: grid; grid-template-columns: 1fr 820px; gap: 60px; align-items: center; }
+  .s-game .head { display: flex; align-items: center; gap: 36px; }
+  .s-game .head img { width: 260px; filter: drop-shadow(0 10px 30px rgba(0,0,0,.6)); }
+  .s-game h2 { font-size: 92px; white-space: nowrap; }
+  .s-game .lead { font-size: 36px; line-height: 1.4; color: var(--frost); margin: 44px 0 48px; max-width: 30ch; }
+  .s-game .lead strong { color: var(--snow); font-weight: 600; }
+  .kbd { display: inline-block; font-family: var(--mono); font-size: .8em; color: var(--snow); background: var(--steel); border: 1px solid var(--steel-hi); border-bottom-width: 4px; padding: 0 .4em; }
+  .s-game .bullets li { font-size: 34px; }
+
+  .cmd { position: relative; height: 760px; display: grid; grid-template-rows: auto 1fr auto auto; justify-items: center;
+    background: radial-gradient(420px 320px at 50% 48%, rgba(47,107,255,.25), transparent 70%); }
+  .cmd .label { font-family: var(--mono); font-size: 22px; letter-spacing: .18em; text-transform: uppercase; color: var(--frost); }
+  .stage { position: relative; width: 100%; }
+  .stage::after { content: ""; position: absolute; left: 50%; bottom: 14%; width: 620px; height: 1px; transform: translateX(-50%); background: linear-gradient(90deg, transparent, rgba(126,163,255,.7), transparent); }
+  .unit { position: absolute; left: 50%; top: 50%; width: 260px; aspect-ratio: 1; display: grid; place-items: center; cursor: pointer; border: 0; padding: 0; background: none;
+    transform: translate(-50%, -50%) translateX(calc(var(--pos) * 280px)) scale(var(--scale)); opacity: var(--alpha);
+    transition: transform .7s var(--ease), opacity .5s ease-out; --pos: 0; --scale: 1; --alpha: 1; }
+  .unit[data-pos="-1"], .unit[data-pos="1"] { --scale: .5; --alpha: .4; }
+  .unit[data-pos="-1"] { --pos: -1; } .unit[data-pos="1"] { --pos: 1; }
+  .unit.jump { transition: none; opacity: 0; }
+  .unit img { width: 62%; height: 62%; object-fit: contain; }
+  .unit[data-pos="0"]::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background:
+      linear-gradient(var(--blue-hi),var(--blue-hi)) top left / 40px 3px, linear-gradient(var(--blue-hi),var(--blue-hi)) top left / 3px 40px,
+      linear-gradient(var(--blue-hi),var(--blue-hi)) top right / 40px 3px, linear-gradient(var(--blue-hi),var(--blue-hi)) top right / 3px 40px,
+      linear-gradient(var(--blue-hi),var(--blue-hi)) bottom left / 40px 3px, linear-gradient(var(--blue-hi),var(--blue-hi)) bottom left / 3px 40px,
+      linear-gradient(var(--blue-hi),var(--blue-hi)) bottom right / 40px 3px, linear-gradient(var(--blue-hi),var(--blue-hi)) bottom right / 3px 40px;
+    background-repeat: no-repeat; animation: lock .6s var(--ease); }
+  @keyframes lock { from { inset: -24px; opacity: 0; } }
+  .nav-arrow { position: absolute; top: 50%; z-index: 2; transform: translateY(-50%); width: 72px; height: 72px; display: grid; place-items: center; cursor: pointer; color: var(--snow);
+    background: rgba(26,36,54,.85); border: 1px solid var(--steel-hi); transition: background .2s, border-color .2s; }
+  .nav-arrow:hover { background: #1f4fd0; border-color: #8fb0ff; }
+  .nav-arrow svg { width: 28px; height: 28px; }
+  .nav-arrow.prev { left: 0; } .nav-arrow.next { right: 0; }
+  .readout { text-align: center; transition: opacity .25s ease-out, transform .35s var(--ease); }
+  .readout.out { opacity: 0; transform: translateY(10px); }
+  .readout h3 { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: 72px; line-height: 1; margin: 0; }
+  .readout .maker { font-family: var(--mono); font-size: 24px; color: var(--gold); margin-top: 10px; }
+  .pips { display: flex; gap: 12px; margin-top: 28px; }
+  .pips button { width: 36px; height: 5px; padding: 0; border: 0; cursor: pointer; background: var(--steel-hi); transition: background .3s, width .4s var(--ease); }
+  .pips button[aria-current="true"] { background: var(--blue-hi); width: 64px; }
+
+  /* 5 — Live demo */
+  .s-demo { padding: 0; }
+  .s-demo video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .s-demo .shade { position: absolute; inset: 0; background:
+      linear-gradient(180deg, transparent 70%, rgba(7,11,20,.7) 100%); }
+  .s-demo .top { position: absolute; left: 140px; top: 110px; }
+  .s-demo h2 { font-size: 150px; text-shadow: 0 6px 40px rgba(0,0,0,.6); }
+  .s-demo .live { display: inline-flex; align-items: center; gap: 14px; font-family: var(--mono); font-size: 24px; letter-spacing: .18em; color: #ff6b6b; margin-bottom: 22px; }
+  .s-demo .live::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: #ff4d4d; box-shadow: 0 0 16px #ff4d4d; animation: blink 1.2s steps(1) infinite; }
+  .s-demo .bottom { position: absolute; left: 0; right: 0; bottom: 56px; display: grid; justify-items: center; gap: 22px; }
+  .start { font-family: var(--display); font-weight: 700; font-size: 30px; letter-spacing: .06em; text-transform: uppercase; color: #fff; cursor: pointer;
+    padding: 14px 40px; border: 2px solid #8fb0ff; background: linear-gradient(180deg, #3d78ff, var(--blue-deep));
+    box-shadow: 0 0 0 8px rgba(47,107,255,.18), 0 20px 60px rgba(20,58,156,.7); display: inline-flex; align-items: center; gap: 14px;
+    transition: transform .2s var(--ease), box-shadow .3s; }
+  .start:hover { transform: translateY(-3px); box-shadow: 0 0 0 12px rgba(47,107,255,.25), 0 24px 70px rgba(20,58,156,.85); }
+  .start:active { transform: translateY(1px); }
+  .start svg { width: 22px; height: 22px; }
+  .start[disabled] { cursor: default; filter: saturate(.6); }
+  .status { font-family: var(--mono); font-size: 24px; color: var(--frost); min-height: 1.4em; }
+  .status.err { color: #ff8a8a; }
+
+  /* 6 — Try it */
+  .s-try { display: grid; align-content: center; justify-items: center; gap: 80px; text-align: center; padding-top: 70px; padding-bottom: 70px; }
+  .qrs { display: flex; gap: 140px; align-items: center; }
+  .qr { display: grid; justify-items: center; gap: 26px; }
+  .qr .code { width: 380px; height: 380px; background: #fff; padding: 14px; box-shadow: 0 0 0 10px rgba(26,36,54,.8), 0 0 60px rgba(47,107,255,.35); }
+  .qr .code img { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .qr .what { font-family: var(--display); font-weight: 700; text-transform: uppercase; font-size: 44px; }
+  .qr .url { font-family: var(--mono); font-size: 24px; color: var(--frost); margin-top: -14px; }
+  .thanks { font-family: var(--display); font-weight: 500; font-size: 60px; letter-spacing: .04em; }
+  .thanks span { color: var(--blue-hi); }
+
+  /* Chrome: slide counter + hints */
+  .hud { position: fixed; right: 28px; bottom: 22px; z-index: 4; font-family: var(--mono); font-size: 14px; color: var(--steel-hi); letter-spacing: .1em; }
+  .progress { position: fixed; left: 0; bottom: 0; height: 3px; background: var(--blue); z-index: 4; transition: width .6s var(--ease); box-shadow: 0 0 12px var(--blue); }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slide, .rv, .unit, .readout { transition: none !important; }
+    .blink, .drift, .glow { animation: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="snow" aria-hidden="true"></canvas>
+
+<main class="deck" id="deck">
+
+  <!-- 1 — Title -->
+  <section class="slide s-title" aria-label="Ho Ho Commander">
+    <div>
+      <h1 class="rv"><span>Ho Ho</span><span class="c">Commander</span></h1>
+      <p class="name rv" style="--d:1">Jakub Žovák</p>
+      <p class="tagline rv" style="--d:2">Chill strategy gaming</p>
+    </div>
+    <svg class="scene rv" style="--d:1" viewBox="0 0 860 760" role="img" aria-label="A player leans back with his hands behind his head, watching a strategy game on his monitor, next to a Christmas tree">
+      <defs>
+        <radialGradient id="screenGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#5b8cff" stop-opacity=".55"/><stop offset="1" stop-color="#2f6bff" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="treeGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="#ffcf6b" stop-opacity=".35"/><stop offset="1" stop-color="#ffcf6b" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="terrain" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#c8d6e6"/><stop offset="1" stop-color="#9fb3cc"/>
+        </linearGradient>
+        <clipPath id="screenClip"><rect x="150" y="150" width="420" height="250"/></clipPath>
+      </defs>
+
+      <!-- room: floor + window -->
+      <rect x="0" y="640" width="860" height="120" fill="#0a1020"/>
+      <line x1="0" y1="640" x2="860" y2="640" stroke="#26344d" stroke-width="2"/>
+      <g opacity=".5">
+        <rect x="40" y="40" width="190" height="230" fill="#0d1a33" stroke="#26344d" stroke-width="6"/>
+        <line x1="135" y1="40" x2="135" y2="270" stroke="#26344d" stroke-width="6"/>
+        <line x1="40" y1="155" x2="230" y2="155" stroke="#26344d" stroke-width="6"/>
+        <circle cx="80" cy="90" r="3" fill="#fff"/><circle cx="180" cy="70" r="2" fill="#fff"/><circle cx="110" cy="200" r="2.5" fill="#fff"/><circle cx="200" cy="220" r="2" fill="#fff"/>
+      </g>
+
+      <!-- glows -->
+      <ellipse class="glow" cx="360" cy="290" rx="330" ry="230" fill="url(#screenGlow)"/>
+      <circle class="glow" cx="720" cy="430" r="230" fill="url(#treeGlow)"/>
+
+      <!-- desk -->
+      <rect x="70" y="452" width="600" height="20" fill="#2a3550"/>
+      <rect x="90" y="472" width="16" height="168" fill="#1c2438"/><rect x="634" y="472" width="16" height="168" fill="#1c2438"/>
+
+      <!-- monitor -->
+      <rect x="336" y="410" width="48" height="34" fill="#1c2438"/>
+      <rect x="290" y="440" width="140" height="12" fill="#2a3550"/>
+      <rect x="136" y="136" width="448" height="278" rx="6" fill="#111a2c" stroke="#3a4a66" stroke-width="3"/>
+      <g clip-path="url(#screenClip)">
+        <rect x="150" y="150" width="420" height="250" fill="url(#terrain)"/>
+        <!-- terrain patches -->
+        <path d="M150 330 Q210 300 260 340 T380 350 L380 400 L150 400Z" fill="#8aa0bb"/>
+        <path d="M330 150 Q350 200 420 190 T520 220 L520 150Z" fill="#b2c3d8"/>
+        <circle cx="300" cy="230" r="6" fill="#56708f"/><circle cx="312" cy="238" r="5" fill="#56708f"/><circle cx="235" cy="300" r="6" fill="#56708f"/>
+        <!-- blue base -->
+        <rect x="175" y="175" width="44" height="34" fill="#2f6bff"/><rect x="225" y="182" width="28" height="26" fill="#1f4fd0"/><rect x="180" y="215" width="30" height="22" fill="#3d78ff"/>
+        <!-- red base -->
+        <rect x="455" y="300" width="40" height="30" fill="#c0392b"/><rect x="420" y="320" width="26" height="22" fill="#a93226"/>
+        <!-- units moving -->
+        <g class="drift"><rect x="285" y="265" width="10" height="10" fill="#1f4fd0"/><rect x="300" y="272" width="10" height="10" fill="#1f4fd0"/><rect x="290" y="285" width="10" height="10" fill="#1f4fd0"/>
+          <rect x="281" y="261" width="18" height="18" fill="none" stroke="#7bd88f" stroke-width="1.5"/></g>
+        <g class="drift d2"><rect x="400" y="250" width="9" height="9" fill="#a93226"/><rect x="412" y="258" width="9" height="9" fill="#a93226"/></g>
+        <!-- sidebar + minimap -->
+        <rect x="510" y="150" width="60" height="250" fill="#1a2436"/>
+        <rect x="516" y="158" width="48" height="40" fill="#5d7391"/><rect x="520" y="162" width="10" height="8" fill="#2f6bff"/><rect x="548" y="186" width="8" height="6" fill="#c0392b"/>
+        <rect x="516" y="208" width="22" height="22" fill="#3a4a66"/><rect x="542" y="208" width="22" height="22" fill="#3a4a66"/>
+        <rect x="516" y="236" width="22" height="22" fill="#3a4a66"/><rect x="542" y="236" width="22" height="22" fill="#2f6bff" opacity=".7"/>
+        <!-- voice panel -->
+        <rect x="160" y="360" width="200" height="30" fill="#0b1322" opacity=".85"/>
+        <rect x="168" y="368" width="4" height="14" fill="#7ea3ff"/><rect x="176" y="364" width="4" height="22" fill="#7ea3ff"/><rect x="184" y="370" width="4" height="10" fill="#7ea3ff"/><rect x="192" y="366" width="4" height="18" fill="#7ea3ff"/>
+        <rect x="204" y="372" width="140" height="6" fill="#a9b8cf" opacity=".7"/>
+      </g>
+
+      <!-- player (from behind): arms, torso, head -->
+      <path d="M296 640 L296 540 Q296 470 350 462 L410 462 Q464 470 464 540 L464 640 Z" fill="#2a3f6e"/>
+      <path d="M352 462 Q380 486 408 462" fill="none" stroke="#1d2e54" stroke-width="6"/>
+      <rect x="360" y="420" width="40" height="48" fill="#d8a985"/>
+      <circle cx="380" cy="378" r="62" fill="#3b2a20"/>
+      <path d="M322 360 Q330 312 380 314 Q432 314 440 362 Q420 336 380 338 Q342 336 322 360Z" fill="#2c1f17"/>
+      <ellipse cx="318" cy="392" rx="8" ry="14" fill="#c99574"/><ellipse cx="442" cy="392" rx="8" ry="14" fill="#c99574"/>
+      <!-- arms up, elbows out, hands clasped on the back of the head -->
+      <g stroke="#2a3f6e" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <polyline points="322,488 236,350 352,372"/>
+        <polyline points="438,488 524,350 408,372"/>
+      </g>
+      <g fill="#d8a985">
+        <ellipse cx="366" cy="372" rx="21" ry="16"/><ellipse cx="394" cy="372" rx="21" ry="16"/>
+      </g>
+      <!-- chair back in front of him -->
+      <rect x="282" y="520" width="196" height="150" rx="22" fill="#151d30" stroke="#26344d" stroke-width="3"/>
+      <rect x="370" y="670" width="20" height="40" fill="#151d30"/>
+      <rect x="300" y="708" width="160" height="10" rx="5" fill="#151d30"/>
+
+      <!-- Christmas tree -->
+      <rect x="704" y="580" width="32" height="54" fill="#5b3a1e"/>
+      <polygon points="720,250 630,410 810,410" fill="#1f6b46"/>
+      <polygon points="720,330 610,500 830,500" fill="#1b5e3e"/>
+      <polygon points="720,420 590,600 850,600" fill="#17533a"/>
+      <path d="M656 380 Q720 410 784 372" fill="none" stroke="#d1b25a" stroke-width="3" opacity=".8"/>
+      <path d="M640 470 Q720 510 806 460" fill="none" stroke="#d1b25a" stroke-width="3" opacity=".8"/>
+      <path d="M622 565 Q720 610 826 552" fill="none" stroke="#d1b25a" stroke-width="3" opacity=".8"/>
+      <g>
+        <circle class="blink" cx="690" cy="370" r="7" fill="#ff5a5a"/>
+        <circle class="blink b2" cx="740" cy="390" r="7" fill="#7ea3ff"/>
+        <circle class="blink b3" cx="668" cy="462" r="7" fill="#ffd36b"/>
+        <circle class="blink b4" cx="724" cy="478" r="7" fill="#ff5a5a"/>
+        <circle class="blink" cx="778" cy="466" r="7" fill="#7ea3ff"/>
+        <circle class="blink b2" cx="646" cy="556" r="7" fill="#7ea3ff"/>
+        <circle class="blink b3" cx="700" cy="578" r="7" fill="#ff5a5a"/>
+        <circle class="blink b4" cx="760" cy="570" r="7" fill="#ffd36b"/>
+        <circle class="blink b3" cx="810" cy="560" r="7" fill="#ff5a5a"/>
+        <circle class="blink b4" cx="712" cy="320" r="6" fill="#ffd36b"/>
+      </g>
+      <polygon points="720,214 729,238 755,238 734,253 742,278 720,263 698,278 706,253 685,238 711,238" fill="#ffd36b"/>
+      <!-- presents -->
+      <rect x="630" y="600" width="62" height="44" fill="#2f6bff"/><rect x="657" y="600" width="8" height="44" fill="#e9eef5"/>
+      <rect x="752" y="612" width="54" height="32" fill="#c0392b"/><rect x="775" y="612" width="8" height="32" fill="#d1b25a"/>
+    </svg>
+  </section>
+
+  <!-- 2 — Inspiration -->
+  <section class="slide s-media" aria-label="Christmas magic moment">
+    <div>
+      <p class="eyebrow rv">The inspiration</p>
+      <h2 class="rv">Christmas <span class="hi">magic</span> moment</h2>
+    </div>
+    <div class="body">
+      <div class="frame rv" style="--d:1">
+        <img src="assets/wizard-chess.gif" alt="Wizard chess scene from Harry Potter and the Philosopher's Stone">
+        <span class="tag">Harry Potter and the Philosopher's Stone (2001)</span>
+      </div>
+      <ul class="bullets">
+        <li class="rv" style="--d:2">You say the move and <b>the piece moves</b></li>
+        <li class="rv" style="--d:3">It felt like magic back then</li>
+        <li class="rv" style="--d:4">But that was one board and <b>one move at a time</b></li>
+        <li class="rv" style="--d:5">Now we can command <b>a whole real-time strategy game</b></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 3 — Motivation -->
+  <section class="slide s-media" aria-label="The most natural interface is voice">
+    <div>
+      <p class="eyebrow rv">The problem</p>
+      <h2 class="rv">The most natural interface is <span class="hi">voice</span></h2>
+    </div>
+    <div class="body">
+      <div class="frame rv" style="--d:1">
+        <img src="/shared/screenshot-base.png" alt="A Red Alert base on a snow map">
+        <span class="tag">Red Alert, running on OpenRA</span>
+      </div>
+      <ul class="bullets">
+        <li class="rv" style="--d:2">RTS games are won with <b>mouse and keyboard speed</b></li>
+        <li class="rv" style="--d:3">That mechanical skill is a <b>barrier to entry</b></li>
+        <li class="rv" style="--d:4">Just say what you want your army to do</li>
+        <li class="rv" style="--d:5">Win with <b>strategy</b>, not clicks per minute</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 4 — The game -->
+  <section class="slide s-game" aria-label="Speak & Conquer: Blue Alert">
+    <div>
+      <div class="head rv">
+        <img src="/shared/eagle.png" alt="">
+        <h2>Speak &amp; Conquer<br><span class="hi">Blue Alert</span></h2>
+      </div>
+      <p class="lead rv" style="--d:1">Hold <span class="kbd">space</span> and talk. An <strong>AI commander</strong> turns your words into actions.</p>
+      <ul class="bullets">
+        <li class="rv" style="--d:2">Built on <b>OpenRA</b>, the open-source Red Alert engine</li>
+        <li class="rv" style="--d:3">Units, buildings, attacks, all <b>controlled by voice</b></li>
+        <li class="rv" style="--d:4">Plug in <b>any LLM</b> as your commander</li>
+      </ul>
+    </div>
+    <div class="cmd rv" id="pick" style="--d:2" aria-roledescription="carousel" aria-label="Choose your commander">
+      <div class="label">Choose your commander</div>
+      <div class="stage">
+        <button class="nav-arrow prev" data-dir="-1" aria-label="Previous commander"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button class="unit" aria-label="Grok"><img src="/shared/commanders/grok.svg" alt=""></button>
+        <button class="unit" aria-label="Claude"><img src="/shared/commanders/claude.svg" alt=""></button>
+        <button class="unit" aria-label="Gemini"><img src="/shared/commanders/gemini.svg" alt=""></button>
+        <button class="nav-arrow next" data-dir="1" aria-label="Next commander"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="readout" aria-live="polite"><h3>Grok</h3><div class="maker">xAI</div></div>
+      <div class="pips" role="tablist"></div>
+    </div>
+  </section>
+
+  <!-- 5 — Live demo -->
+  <section class="slide s-demo" aria-label="Live demo" data-no-snow>
+    <video id="demoVideo" src="/shared/demo.mp4" poster="/shared/demo-poster.jpg" muted loop playsinline preload="auto"></video>
+    <div class="shade"></div>
+    <div class="bottom">
+      <button class="start rv" id="startDemo" style="--d:2">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
+        <span>Start demo</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- 6 — Try it -->
+  <section class="slide s-try" aria-label="Try it out now">
+    <h2 class="rv">Try it out <span class="hi">now</span></h2>
+    <div class="qrs">
+      <div class="qr rv" style="--d:1">
+        <div class="code"><img src="assets/qr-site.svg" alt="QR code for the website"></div>
+        <div class="what">Website</div>
+        <div class="url">jakub-zovi.github.io/speak-and-conquer</div>
+      </div>
+      <div class="qr rv" style="--d:2">
+        <div class="code"><img src="assets/qr-github.svg" alt="QR code for the GitHub repository"></div>
+        <div class="what">GitHub</div>
+        <div class="url">github.com/jakub-zovi/speak-and-conquer</div>
+      </div>
+    </div>
+    <p class="thanks rv" style="--d:3">Vote for <span>Ho Ho Commander!</span></p>
+  </section>
+</main>
+
+<div class="progress" id="progress"></div>
+<div class="hud" id="hud"></div>
+
+<script>
+  /* ---------- Fit the 1920×1080 stage to the window ---------- */
+  const deck = document.getElementById("deck");
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    deck.style.transform = `scale(${s}) translate(-50%, -50%)`;
+  }
+  addEventListener("resize", fit); fit();
+
+  /* ---------- Slide navigation ---------- */
+  const slides = [...document.querySelectorAll(".slide")];
+  const video = document.getElementById("demoVideo");
+  let cur = -1;
+  function show(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    if (i === cur) return;
+    cur = i;
+    slides.forEach((s, k) => { s.classList.toggle("active", k === i); s.classList.toggle("before", k < i); });
+    document.body.classList.toggle("no-snow", slides[i].hasAttribute("data-no-snow"));
+    if (slides[i].contains(video)) video.play().catch(() => {}); else video.pause();
+    document.getElementById("hud").textContent = `${i + 1} / ${slides.length}`;
+    document.getElementById("progress").style.width = `${((i + 1) / slides.length) * 100}%`;
+    history.replaceState(null, "", `#${i + 1}`);
+  }
+  addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (["ArrowRight", "ArrowDown", "PageDown", " ", "Enter"].includes(k)) { e.preventDefault(); show(cur + 1); }
+    else if (["ArrowLeft", "ArrowUp", "PageUp", "Backspace"].includes(k)) { e.preventDefault(); show(cur - 1); }
+    else if (k === "Home") show(0);
+    else if (k === "End") show(slides.length - 1);
+    else if (k === "f" || k === "F") {
+      if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {});
+    }
+  });
+  addEventListener("hashchange", () => show(parseInt(location.hash.slice(1), 10) - 1 || 0));
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1);
+
+  /* ---------- Commander carousel (same as the website) ---------- */
+  (() => {
+    const COMMANDERS = [{ name: "Grok", maker: "xAI" }, { name: "Claude", maker: "Anthropic" }, { name: "Gemini", maker: "Google" }];
+    const root = document.getElementById("pick");
+    const units = [...root.querySelectorAll(".unit")];
+    const readout = root.querySelector(".readout");
+    const pips = root.querySelector(".pips");
+    const n = units.length;
+    let at = 0;
+    pips.innerHTML = COMMANDERS.map(c => `<button role="tab" aria-label="${c.name}"></button>`).join("");
+    const pipBtns = [...pips.children];
+    const rel = i => { const d = (i - at + n) % n; return d > n / 2 ? d - n : d; };
+    function layout(first) {
+      units.forEach((u, i) => {
+        const next = String(rel(i)), prev = u.dataset.pos;
+        if (!first && prev && Math.abs(next - prev) > 1) { u.classList.add("jump"); u.dataset.pos = next; u.offsetWidth; u.classList.remove("jump"); }
+        else u.dataset.pos = next;
+      });
+      pipBtns.forEach((b, i) => b.setAttribute("aria-current", i === at));
+    }
+    function go(i) {
+      i = (i + n) % n; if (i === at) return;
+      at = i; layout();
+      readout.classList.add("out");
+      setTimeout(() => {
+        readout.querySelector("h3").textContent = COMMANDERS[at].name;
+        readout.querySelector(".maker").textContent = COMMANDERS[at].maker;
+        readout.classList.remove("out");
+      }, 220);
+    }
+    // Buttons shouldn't keep focus, or Space/Enter would click them instead of advancing slides.
+    const tap = (el, fn) => el.addEventListener("click", e => { fn(); e.currentTarget.blur(); });
+    root.querySelectorAll(".nav-arrow").forEach(b => tap(b, () => go(at + Number(b.dataset.dir))));
+    units.forEach((u, i) => tap(u, () => go(i)));
+    pipBtns.forEach((b, i) => tap(b, () => go(i)));
+    layout(true);
+  })();
+
+  /* ---------- Start demo: ask the local server to run scripts/play.sh ---------- */
+  (() => {
+    const btn = document.getElementById("startDemo");
+    const label = btn.querySelector("span");
+    btn.addEventListener("click", async e => {
+      e.currentTarget.blur();
+      btn.disabled = true; label.textContent = "Launching…";
+      try {
+        const r = await fetch("/api/demo", { method: "POST" });
+        await r.json();
+        label.textContent = "Game running";
+      } catch {
+        label.textContent = "Server offline";
+      }
+      setTimeout(() => { btn.disabled = false; label.textContent = "Start demo"; }, 8000);
+    });
+  })();
+
+  /* ---------- Snow ---------- */
+  (() => {
+    const c = document.getElementById("snow"), ctx = c.getContext("2d");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let w, h, flakes = [];
+    function resize() {
+      const dpr = devicePixelRatio || 1;
+      w = innerWidth; h = innerHeight; c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const target = Math.round(w * h / 9000);
+      while (flakes.length < target) flakes.push(flake(true));
+      flakes.length = target;
+    }
+    function flake(anywhere) {
+      const z = Math.random();
+      return { x: Math.random() * w, y: anywhere ? Math.random() * h : -10, r: .8 + z * 2.6, v: .3 + z * 1.1, sway: Math.random() * 6.28, a: .25 + z * .6 };
+    }
+    let t0 = performance.now();
+    function tick(t) {
+      const dt = Math.min(50, t - t0) / 16.7; t0 = t;
+      ctx.clearRect(0, 0, w, h);
+      for (const f of flakes) {
+        f.y += f.v * dt; f.sway += .012 * dt; f.x += Math.sin(f.sway) * .4 * dt + .15 * dt;
+        if (f.y > h + 10 || f.x > w + 10) Object.assign(f, flake(false), { x: Math.random() * w });
+        ctx.globalAlpha = f.a; ctx.fillStyle = "#fff";
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    }
+    addEventListener("resize", resize); resize(); requestAnimationFrame(tick);
+  })();
+</script>
+</body>
+</html>

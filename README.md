@@ -63,6 +63,15 @@ scripts/demo.sh           # in another terminal, after starting a screen recordi
 
 `demo.sh` sends five scripted orders as text to the companion, so the LLM, the game orders and the voice panel all run for real.
 
+## Presentation
+
+```sh
+scripts/present.sh   # deck on http://localhost:8100, opened full screen in Chrome
+```
+
+→ / Space / PageDown next slide, ← / PageUp back, F full screen. The **Start demo** button on the live-demo slide runs `scripts/play.sh`.
+The wizard chess GIF (`presentation/assets/wizard-chess.gif`) is a film clip and isn't committed; drop your own copy there.
+
 ## Pieces
 
 - `openra/OpenRA.Mods.Common/Traits/World/VoiceBridge.cs`: HTTP API inside the game on `localhost:8787` (`GET /state`, `POST /command`, `POST /overlay`).
