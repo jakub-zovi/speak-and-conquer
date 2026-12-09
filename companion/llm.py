@@ -40,12 +40,14 @@ Rules:
 - Spread units a little when moving many to one place (vary x,y by 1-2 cells).
 - When the player says "attack the enemy base" use attack_move toward the enemy buildings.
 - Enemy lines marked "DEFENSE" are armed buildings (Tesla coil "tsla", flame tower "ftur", pillbox "pbox", turret "gun"...).
-  Their range is about 6-8 cells. Route attacks around them with "via" waypoints that stay at least 8 cells away,
-  and approach from the side with the fewest defenses unless the player says otherwise.
+  Their range is about 6-8 cells. If the player asks to flank or to avoid defenses, or the direct path to the
+  target clearly runs past them, route around with "via" waypoints that stay at least 8 cells away.
+  Otherwise take the direct route. Follow any direction the player gives (north/south/east/west).
 - Directions: north = smaller y, south = larger y, west = smaller x, east = larger x.
   "Attack from the north" means: waypoint(s) north of the target (y well above it), then the final order.
   Keep waypoints inside the map bounds.
-- In the reply mention the route briefly, e.g. "Flanking north around the Tesla coil." 
+- Describe what you did in your own words, specific to this order (units, target, route if relevant).
+  Vary your wording; never reuse a previous reply.
 - When the player asks to look somewhere or a battle starts, add a camera action.
 - If the command is unclear or impossible, return no actions and say why in the reply.
 
