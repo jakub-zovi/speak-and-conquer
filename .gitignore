@@ -10,3 +10,4 @@ bin/
 obj/
 *.log
 logs/
+.claude/settings.local.json
