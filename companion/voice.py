@@ -89,7 +89,7 @@ def main():
     transcribe(np.zeros(RATE // 2, dtype=np.float32))  # warm up so the first order is fast
     log(f"listening on mic: {sd.query_devices(DEVICE, 'input')['name']}"
         + (f" · wake word '{WAKE_WORD}'" if WAKE_WORD else " · no wake word"))
-    overlay(status="LISTENING", heard="", reply="")
+    overlay(status="LISTENING", clear=True)
 
     preroll: collections.deque[bytes] = collections.deque(maxlen=PREROLL_FRAMES)
     voiced: list[bytes] = []
@@ -144,7 +144,7 @@ def main():
                 log(f"HQ: {r.get('reply') or r.get('error') or resp.status_code} ({r.get('seconds')}s)")
             except Exception as e:  # never let one bad order kill the mic
                 log(f"command failed: {e}")
-                overlay(status="LISTENING", heard=order, reply="Comms failure, say again.")
+                overlay(status="LISTENING", order=order, hq="Comms failure, say again.")
 
 
 if __name__ == "__main__":
@@ -152,5 +152,5 @@ if __name__ == "__main__":
     try:
         main()
     except KeyboardInterrupt:
-        overlay(status="", heard="", reply="")
+        overlay(status="")
         sys.exit(0)

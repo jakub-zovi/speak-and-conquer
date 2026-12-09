@@ -38,8 +38,10 @@ class Command(BaseModel):
 
 class Overlay(BaseModel):
     status: str | None = None
-    heard: str | None = None
-    reply: str | None = None
+    order: str | None = None
+    hq: str | None = None
+    done: str | None = None
+    clear: bool | None = None
 
 
 async def overlay(**fields):
@@ -47,6 +49,41 @@ async def overlay(**fields):
         await http.post(f"{BRIDGE}/overlay", json={k: v for k, v in fields.items() if v is not None})
     except httpx.HTTPError:
         pass
+
+
+LABELS = {"attack_move": "attack-move", "move": "move", "attack": "attack", "stop": "stop",
+          "deploy": "deploy", "rally": "rally point", "produce": "build", "camera": "camera"}
+
+
+def summarize(actions: list, result: dict) -> str:
+    """Short line of what was actually executed, e.g. 'attack-move x4 via 3 waypoints · build 2 1tnk · camera'."""
+    results = result.get("results", [])
+    parts: list[str] = []
+    for i, a in enumerate(actions):
+        r = results[i] if i < len(results) else {}
+        t = a.get("type", "?")
+        label = LABELS.get(t, t)
+        if not r.get("ok", True):
+            parts.append(f"{label} FAILED")
+            continue
+        if t == "produce":
+            parts.append(f"build {a.get('count', 1)}x {a.get('item')}")
+        elif t == "camera":
+            parts.append("camera")
+        else:
+            n = r.get("count", len(a.get("units", [])))
+            via = f" via {len(a['via'])} waypoints" if a.get("via") else ""
+            parts.append(f"{label} x{n}{via}")
+    # Merge identical consecutive parts ("attack-move x1" four times -> "attack-move x4").
+    merged: list[str] = []
+    for p in parts:
+        if merged and p.startswith("attack-move x1") and merged[-1].startswith("attack-move x"):
+            head, _, rest = merged[-1].partition(" x")
+            num, _, tail = rest.partition(" ")
+            merged[-1] = f"{head} x{int(num) + 1}" + (f" {tail}" if tail else "")
+        else:
+            merged.append(p)
+    return " | ".join(merged) if merged else "no orders"
 
 
 @app.get("/")
@@ -65,7 +102,7 @@ async def info():
 
 @app.post("/api/overlay")
 async def set_overlay(o: Overlay):
-    await overlay(status=o.status, heard=o.heard, reply=o.reply)
+    await overlay(status=o.status, order=o.order, hq=o.hq, done=o.done, clear=o.clear)
     return {"ok": True}
 
 
@@ -77,17 +114,17 @@ async def command(c: Command):
 
     async with lock:  # one command at a time keeps "those" consistent
         t0 = time.monotonic()
-        await overlay(status="THINKING", heard=text, reply="")
+        await overlay(status="THINKING", order=text)
         try:
             state = (await http.get(f"{BRIDGE}/state")).json()
         except Exception:
-            await overlay(status="LISTENING", heard=text, reply="Game not ready.")
+            await overlay(status="LISTENING", hq="Game not ready.", done="")
             return {"ok": False, "error": "game not ready"}
         try:
             decision = await provider.decide(text, state)
         except Exception as e:  # show LLM failures in game instead of crashing
             log.exception("LLM failed")
-            await overlay(status="ERROR", reply=f"Comms failure: {e}"[:120])
+            await overlay(status="LISTENING", hq="Comms failure, say again.", done=str(e)[:80])
             return {"ok": False, "error": str(e)}
 
         actions = decision.get("actions", [])
@@ -102,5 +139,5 @@ async def command(c: Command):
 
         elapsed = time.monotonic() - t0
         log.info("%.1fs | %s -> %s | %s", elapsed, text, reply, actions)
-        await overlay(status="LISTENING", heard=text, reply=reply)
+        await overlay(status="LISTENING", hq=reply, done=summarize(actions, result))
         return {"ok": True, "reply": reply, "actions": actions, "result": result, "seconds": round(elapsed, 1)}
