@@ -34,6 +34,7 @@ lock = asyncio.Lock()
 
 class Command(BaseModel):
     text: str
+    preannounced: bool = False  # the voice helper already put the order in the overlay
 
 
 class Overlay(BaseModel):
@@ -114,7 +115,8 @@ async def command(c: Command):
 
     async with lock:  # one command at a time keeps "those" consistent
         t0 = time.monotonic()
-        await overlay(status="THINKING", order=text)
+        if not c.preannounced:
+            await overlay(status="THINKING", order=text)
         try:
             state = (await http.get(f"{BRIDGE}/state")).json()
         except Exception:
