@@ -22,5 +22,5 @@ if [ "${VOICE:-1}" != "0" ]; then
 fi
 
 cd "$ROOT/openra"
-# Edge scrolling is off: there is no mouse, and a parked pointer would drag the camera away.
-./launch-game.sh Game.Mod=ra Launch.Map="$MAP" Game.ViewportEdgeScroll=False Graphics.VSync=False "$@"
+# VSync off: avoids a hang on the first frame when the window starts hidden.
+./launch-game.sh Game.Mod=ra Launch.Map="$MAP" Graphics.VSync=False "$@"
