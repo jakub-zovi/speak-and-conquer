@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Speak &amp; Conquer Mic</title>
+<style>
+  :root { --bg:#0f1210; --panel:#171c18; --line:#2a332c; --text:#e6ebe4; --muted:#9aa69a; --accent:#e0442b; --signal:#7bd88f; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.5 ui-monospace, Menlo, monospace; }
+  main { max-width:760px; margin:0 auto; padding:24px 16px; }
+  h1 { font:700 28px system-ui, sans-serif; margin:0 0 4px; }
+  .meta { color:var(--muted); font-size:13px; margin-bottom:20px; }
+  button { font:inherit; font-size:18px; padding:14px 22px; border:1px solid var(--signal); background:transparent; color:var(--signal); cursor:pointer; }
+  button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .live { margin:20px 0; padding:16px; border:1px solid var(--line); background:var(--panel); min-height:64px; font-size:20px; }
+  .live .interim { color:var(--muted); }
+  form { display:flex; gap:8px; margin-bottom:20px; }
+  input { flex:1; font:inherit; padding:10px; background:var(--panel); border:1px solid var(--line); color:var(--text); }
+  ol { list-style:none; padding:0; margin:0; display:flex; flex-direction:column-reverse; gap:10px; }
+  li { border-top:1px solid var(--line); padding-top:10px; }
+  .you { color:var(--text); } .you::before { content:"YOU › "; color:var(--accent); }
+  .ack { color:var(--signal); } .ack::before { content:"HQ › "; color:var(--muted); }
+  .act { color:var(--muted); font-size:12px; word-break:break-all; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Speak &amp; Conquer</h1>
+  <div class="meta" id="meta">connecting…</div>
+  <button id="mic">🎙 Start listening</button>
+  <div class="live" id="live"><span class="interim">Press start, then talk. Every finished sentence is one order.</span></div>
+  <form id="typed"><input id="text" placeholder="…or type an order and press Enter" autocomplete="off"><button type="submit">Send</button></form>
+  <ol id="log"></ol>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const post = (url, body) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
+
+async function refreshInfo() {
+  try {
+    const i = await (await fetch("/api/info")).json();
+    $("meta").textContent = `LLM: ${i.provider} ${i.model} · game: ${i.bridge.inGame ? "connected" : "not running"}`;
+  } catch { $("meta").textContent = "companion offline"; }
+}
+refreshInfo(); setInterval(refreshInfo, 5000);
+
+function addLog(text, res) {
+  const li = document.createElement("li");
+  li.innerHTML = `<div class="you"></div><div class="ack"></div><div class="act"></div>`;
+  li.querySelector(".you").textContent = text;
+  li.querySelector(".ack").textContent = res.reply || res.error || "";
+  li.querySelector(".act").textContent = `${res.seconds ?? "?"}s · ${JSON.stringify(res.actions || [])}`;
+  $("log").appendChild(li);
+}
+
+const queue = [];
+let busy = false;
+async function send(text) {
+  queue.push(text);
+  if (busy) return;
+  busy = true;
+  while (queue.length) {
+    const t = queue.shift();
+    try { addLog(t, await post("/api/command", { text: t })); }
+    catch (e) { addLog(t, { error: String(e) }); }
+  }
+  busy = false;
+}
+
+$("typed").addEventListener("submit", (e) => { e.preventDefault(); const t = $("text").value.trim(); if (t) send(t); $("text").value = ""; });
+
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, listening = false, lastInterimPost = 0;
+if (!SR) { $("mic").disabled = true; $("mic").textContent = "Speech recognition needs Chrome"; }
+else {
+  rec = new SR();
+  rec.lang = "en-US";
+  rec.continuous = true;
+  rec.interimResults = true;
+  rec.onresult = (ev) => {
+    let interim = "";
+    for (let i = ev.resultIndex; i < ev.results.length; i++) {
+      const r = ev.results[i];
+      if (r.isFinal) { const t = r[0].transcript.trim(); if (t) send(t); }
+      else interim += r[0].transcript;
+    }
+    $("live").innerHTML = `<span class="interim"></span>`;
+    $("live").firstChild.textContent = interim || "…";
+    const now = Date.now();
+    if (interim && now - lastInterimPost > 300) { lastInterimPost = now; post("/api/overlay", { status: "HEARING", heard: interim }); }
+  };
+  rec.onend = () => { if (listening) rec.start(); };  // Chrome stops after silence; keep it running
+  rec.onerror = (e) => { if (e.error === "not-allowed") { listening = false; $("mic").textContent = "Mic blocked"; } };
+  $("mic").onclick = () => {
+    listening = !listening;
+    if (listening) { rec.start(); post("/api/overlay", { status: "LISTENING", heard: "", reply: "" }); }
+    else { rec.stop(); post("/api/overlay", { status: "", heard: "", reply: "" }); }
+    $("mic").classList.toggle("on", listening);
+    $("mic").textContent = listening ? "■ Stop listening" : "🎙 Start listening";
+  };
+}
+</script>
+</body>
+</html>

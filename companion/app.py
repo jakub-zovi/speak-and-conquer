@@ -1,0 +1,102 @@
+"""Speak & Conquer companion.
+
+Serves the microphone page, sends each spoken command plus game state to the LLM,
+forwards the resulting actions to the OpenRA VoiceBridge, and updates the in-game overlay.
+
+Run:  uv run uvicorn app:app --port 8000      then open http://localhost:8000 in Chrome.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import os
+import time
+from pathlib import Path
+
+import httpx
+from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from pydantic import BaseModel
+
+from llm import make_provider
+
+BRIDGE = os.environ.get("BRIDGE_URL", "http://localhost:8787")
+log = logging.getLogger("companion")
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
+
+app = FastAPI()
+http = httpx.AsyncClient(timeout=10)
+provider_name = os.environ.get("LLM_PROVIDER", "claude")
+provider = make_provider(provider_name)
+lock = asyncio.Lock()
+
+
+class Command(BaseModel):
+    text: str
+
+
+class Overlay(BaseModel):
+    status: str | None = None
+    heard: str | None = None
+    reply: str | None = None
+
+
+async def overlay(**fields):
+    try:
+        await http.post(f"{BRIDGE}/overlay", json={k: v for k, v in fields.items() if v is not None})
+    except httpx.HTTPError:
+        pass
+
+
+@app.get("/")
+async def index():
+    return FileResponse(Path(__file__).parent / "static" / "index.html")
+
+
+@app.get("/api/info")
+async def info():
+    try:
+        health = (await http.get(f"{BRIDGE}/health")).json()
+    except httpx.HTTPError:
+        health = {"ok": False, "inGame": False}
+    return {"provider": provider.name, "model": getattr(provider, "model", ""), "bridge": health}
+
+
+@app.post("/api/overlay")
+async def set_overlay(o: Overlay):
+    await overlay(status=o.status, heard=o.heard, reply=o.reply)
+    return {"ok": True}
+
+
+@app.post("/api/command")
+async def command(c: Command):
+    text = c.text.strip()
+    if not text:
+        return {"ok": False, "error": "empty"}
+
+    async with lock:  # one command at a time keeps "those" consistent
+        t0 = time.monotonic()
+        await overlay(status="THINKING", heard=text, reply="")
+        state = (await http.get(f"{BRIDGE}/state")).json()
+        try:
+            decision = await provider.decide(text, state)
+        except Exception as e:  # show LLM failures in game instead of crashing
+            log.exception("LLM failed")
+            await overlay(status="ERROR", reply=f"Comms failure: {e}"[:120])
+            return {"ok": False, "error": str(e)}
+
+        actions = decision.get("actions", [])
+        result = {}
+        if actions:
+            result = (await http.post(f"{BRIDGE}/command", json=actions)).json()
+
+        failed = [r for r in result.get("results", []) if not r.get("ok")]
+        reply = decision.get("reply") or ("Unable to comply." if not actions else "Roger.")
+        if failed:
+            reply += f" ({failed[0].get('error')})"
+
+        elapsed = time.monotonic() - t0
+        log.info("%.1fs | %s -> %s | %s", elapsed, text, reply, actions)
+        await overlay(status="LISTENING", heard=text, reply=reply)
+        return {"ok": True, "reply": reply, "actions": actions, "result": result, "seconds": round(elapsed, 1)}
