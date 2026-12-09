@@ -49,11 +49,19 @@
     margin-top: 40px;
     background: var(--panel);
     border: 1px solid var(--line);
-    border-left: 3px solid var(--accent);
     padding: 20px 22px;
     font-family: var(--mono);
     font-size: 15px;
   }
+  .radio .ch {
+    font-size: 12px;
+    color: var(--muted);
+    letter-spacing: .08em;
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px dashed var(--line);
+  }
+  .radio .ch::before { content: "● "; color: var(--accent); }
   .radio p { margin: 0; }
   .radio p + p { margin-top: 10px; }
   .you { color: var(--text); }
@@ -103,6 +111,7 @@
       <h1>Speak <span>&amp;</span> Conquer</h1>
       <p class="lede">Talk to your army in plain language. An LLM turns your words into real in-game orders.</p>
       <div class="radio" aria-label="Example voice commands">
+        <div class="ch">CH 1 · COMMAND NET · LIVE</div>
         <p class="you">Send those three tanks to flank their refinery.</p>
         <p class="ack">Moving out.</p>
         <p class="you">Build two more harvesters and set the rally point here.</p>
