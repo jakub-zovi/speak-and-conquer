@@ -148,9 +148,35 @@ def order_worker(orders: queue.Queue):
             overlay(status="LISTENING", order=order, hq="Comms failure, say again.")
 
 
+# Set once the speech model can transcribe. Recording starts before this.
+model_ready = threading.Event()
+model_error: dict[str, str | None] = {"msg": None}
+
+
+def load_model():
+    """Downloads (first run) and warms up Whisper. The microphone does not wait for this."""
+    log(f"loading Whisper model {MODEL} (first run downloads it)…")
+    try:
+        transcribe(np.zeros(RATE // 2, dtype=np.float32))
+    except Exception as e:  # keep the mic loop alive so the failure is visible
+        model_error["msg"] = str(e)
+        log(f"speech model failed: {e}")
+        overlay(status="SPEECH MODEL FAILED")
+    else:
+        log("speech model ready")
+        overlay(status="LISTENING")
+    model_ready.set()
+
+
 def handle_utterance(voiced: list[bytes], orders: queue.Queue):
     if len(voiced) * FRAME_MS < 300:  # a tap, not an order
         overlay(status="LISTENING", live="")
+        return
+    if not model_ready.is_set():
+        overlay(status="LOADING SPEECH MODEL")
+        model_ready.wait()
+    if model_error["msg"]:
+        overlay(status="SPEECH MODEL FAILED")
         return
     audio = np.frombuffer(b"".join(voiced), dtype=np.int16).astype(np.float32) / 32768.0
     t0 = time.monotonic()
@@ -181,13 +207,12 @@ def main():
     def callback(indata, n, t, status):
         frames.put(bytes(indata))
 
-    log(f"loading Whisper model {MODEL} (first run downloads it)…")
-    transcribe(np.zeros(RATE // 2, dtype=np.float32))  # warm up so the first order is fast
     mode = "push-to-talk (hold SPACE in the game)" if PUSH_TO_TALK else "always listening"
     log(f"mic: {sd.query_devices(DEVICE, 'input')['name']} · {mode}"
         + (f" · wake word '{WAKE_WORD}'" if WAKE_WORD else ""))
-    overlay(status="LISTENING", clear=True)
+    overlay(status="LOADING SPEECH MODEL", clear=True)
 
+    threading.Thread(target=load_model, daemon=True).start()
     threading.Thread(target=order_worker, args=(orders,), daemon=True).start()
     if PUSH_TO_TALK:
         threading.Thread(target=ptt_poller, args=(ptt,), daemon=True).start()

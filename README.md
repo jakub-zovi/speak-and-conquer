@@ -31,7 +31,11 @@ export DOTNET_ROOT=$HOME/.dotnet PATH=$HOME/.dotnet:$PATH
 (cd openra && make)
 ```
 
-On first launch, click **Quick Install** to download the Red Alert game content.
+If `openra/` is empty, the submodule was not fetched. Run `git submodule update --init --depth 1`.
+
+On first launch, click **Quick Install** to download the Red Alert game content. That artwork is not in git. It lands in `~/Library/Application Support/OpenRA`.
+
+`openra/bin` is built on this machine and is not in git. After you pull, run `(cd openra && make)` again. A pull can change the voice panel while the old binary is what launches, and the game then crashes looking for a widget the new layout no longer has.
 
 ## Play
 
@@ -39,6 +43,8 @@ On first launch, click **Quick Install** to download the Red Alert game content.
 scripts/play.sh        # game opens straight into the Speak & Conquer map
 scripts/companion.sh   # voice companion on http://localhost:8000
 ```
+
+The first `scripts/play.sh` downloads the Whisper model (`mlx-community/whisper-large-v3-turbo`, about 1.6 GB) into `~/.cache/huggingface`. Until that finishes, the panel says **LOADING SPEECH MODEL**. Holding Space still paints **recording**, because the game draws that label itself. Speech from that hold is kept and transcribed once the model is ready, so the first order can sit there for a while. Later launches use the cached model.
 
 Open http://localhost:8000 in Chrome, click **Start listening**, and talk.
 
