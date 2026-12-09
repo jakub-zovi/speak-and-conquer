@@ -11,6 +11,3 @@ obj/
 *.log
 logs/
 .claude/settings.local.json
-
-# Movie clip for the deck: kept local, not published
-presentation/assets/wizard-chess.gif

@@ -70,7 +70,6 @@ scripts/present.sh   # deck on http://localhost:8100, opened full screen in Chro
 ```
 
 → / Space / PageDown next slide, ← / PageUp back, F full screen. The **Start demo** button on the live-demo slide runs `scripts/play.sh`.
-The wizard chess GIF (`presentation/assets/wizard-chess.gif`) is a film clip and isn't committed; drop your own copy there.
 
 ## Pieces
 
