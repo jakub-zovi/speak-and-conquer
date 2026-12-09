@@ -1,0 +1,5 @@
+[submodule "openra"]
+	path = openra
+	url = https://github.com/jakub-zovi/OpenRA.git
+	branch = bleed
+	shallow = true

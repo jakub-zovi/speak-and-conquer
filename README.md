@@ -16,6 +16,25 @@ Built at the [Grok Build Prague Hackathon](https://luma.com/spacexsi-il7n) on 9 
 
 Simple commands ("select all tanks", "attack here") take a fast path; complex ones go to the LLM.
 
+## Setup (macOS)
+
+OpenRA lives in `openra/` as a git submodule pointing at our fork, [jakub-zovi/OpenRA](https://github.com/jakub-zovi/OpenRA) (branch `bleed`).
+
+```sh
+git clone --recurse-submodules https://github.com/jakub-zovi/speak-and-conquer.git
+cd speak-and-conquer
+
+# OpenRA needs the .NET 10 SDK. This installs it into ~/.dotnet without sudo:
+curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0
+export DOTNET_ROOT=$HOME/.dotnet PATH=$HOME/.dotnet:$PATH
+
+cd openra
+make
+./launch-game.sh Game.Mod=ra
+```
+
+On first launch, click **Quick Install** to download the Red Alert game content.
+
 ## Status
 
 Work in progress.
