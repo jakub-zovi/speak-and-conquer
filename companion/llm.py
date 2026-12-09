@@ -25,6 +25,8 @@ Available actions (JSON objects):
 - {"type":"move","units":[ids],"x":X,"y":Y}         move without fighting
 - {"type":"attack_move","units":[ids],"x":X,"y":Y}  move and fight anything on the way (prefer this for "attack"/"go to")
 - {"type":"attack","units":[ids],"target":ID}       attack one specific enemy unit or building
+  move, attack_move and attack accept optional "via":[[x,y],[x,y]] waypoints the units drive through
+  first (without stopping to fight), e.g. to flank or to go around defenses.
 - {"type":"stop","units":[ids]}
 - {"type":"deploy","units":[ids]}                   deploy an MCV into a construction yard
 - {"type":"rally","units":[building ids],"x":X,"y":Y}  set rally point of a production building
@@ -37,6 +39,13 @@ Rules:
 - "those"/"them"/"they" refer to the units used in the previous command.
 - Spread units a little when moving many to one place (vary x,y by 1-2 cells).
 - When the player says "attack the enemy base" use attack_move toward the enemy buildings.
+- Enemy lines marked "DEFENSE" are armed buildings (Tesla coil "tsla", flame tower "ftur", pillbox "pbox", turret "gun"...).
+  Their range is about 6-8 cells. Route attacks around them with "via" waypoints that stay at least 8 cells away,
+  and approach from the side with the fewest defenses unless the player says otherwise.
+- Directions: north = smaller y, south = larger y, west = smaller x, east = larger x.
+  "Attack from the north" means: waypoint(s) north of the target (y well above it), then the final order.
+  Keep waypoints inside the map bounds.
+- In the reply mention the route briefly, e.g. "Flanking north around the Tesla coil." 
 - When the player asks to look somewhere or a battle starts, add a camera action.
 - If the command is unclear or impossible, return no actions and say why in the reply.
 
@@ -53,6 +62,8 @@ def format_state(state: dict) -> str:
         s = f'{a["id"]} | {a["type"]} | {a["name"]} | {a["x"]},{a["y"]} | {a["hp"]}%'
         if idle:
             s += " | idle" if a.get("idle") else " | busy"
+        if a.get("defense"):
+            s += " | DEFENSE"
         return s
 
     m = state["map"]

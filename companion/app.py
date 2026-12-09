@@ -78,7 +78,11 @@ async def command(c: Command):
     async with lock:  # one command at a time keeps "those" consistent
         t0 = time.monotonic()
         await overlay(status="THINKING", heard=text, reply="")
-        state = (await http.get(f"{BRIDGE}/state")).json()
+        try:
+            state = (await http.get(f"{BRIDGE}/state")).json()
+        except Exception:
+            await overlay(status="LISTENING", heard=text, reply="Game not ready.")
+            return {"ok": False, "error": "game not ready"}
         try:
             decision = await provider.decide(text, state)
         except Exception as e:  # show LLM failures in game instead of crashing
