@@ -28,12 +28,32 @@ cd speak-and-conquer
 curl -sSL https://dot.net/v1/dotnet-install.sh | bash -s -- --channel 10.0
 export DOTNET_ROOT=$HOME/.dotnet PATH=$HOME/.dotnet:$PATH
 
-cd openra
-make
-./launch-game.sh Game.Mod=ra
+(cd openra && make)
 ```
 
 On first launch, click **Quick Install** to download the Red Alert game content.
+
+## Play
+
+```sh
+scripts/play.sh        # game opens straight into the Speak & Conquer map
+scripts/companion.sh   # voice companion on http://localhost:8000
+```
+
+Open http://localhost:8000 in Chrome, click **Start listening**, and talk.
+
+The companion uses Claude through your Claude Code login by default (no API key). To use Grok instead:
+
+```sh
+LLM_PROVIDER=grok XAI_API_KEY=... scripts/companion.sh
+```
+
+## Pieces
+
+- `openra/OpenRA.Mods.Common/Traits/World/VoiceBridge.cs`: HTTP API inside the game on `localhost:8787` (`GET /state`, `POST /command`, `POST /overlay`).
+- `openra/OpenRA.Mods.Common/Widgets/Logic/Ingame/VoiceOverlayLogic.cs`: the big on-screen voice panel.
+- `openra/mods/ra/maps/speak-and-conquer/`: small map with both bases pre-built; the enemy is the normal bot.
+- `companion/`: mic page, LLM prompt and bridge client.
 
 ## Status
 
